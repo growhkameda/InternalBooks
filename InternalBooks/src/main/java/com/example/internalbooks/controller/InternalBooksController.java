@@ -57,6 +57,19 @@ public class InternalBooksController {
     Integer screenFlag;
 
     /**
+	 * テストページに遷移
+	 */
+    @GetMapping("/page/testPage")
+    public String testpage(HttpSession session, Model model, RedirectAttributes redirectAttributes) {
+    	try {
+    		validateTokenAndGetUserId(session); 	// トークンの検証(トークンとは？）
+    		return "page/testPage"; 				// templates/page/testPage.html に遷移
+    	} catch (Exception e) {
+			return error(redirectAttributes); 		// エラー時はログインページにリダイレクト
+		}
+    }
+    
+    /**
      * トップページとしてloginを設定
      */
     @GetMapping("/")
