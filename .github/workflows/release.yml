@@ -4,7 +4,10 @@ name: Release Images
 # サーバーへの反映は手動（oci-server/internalbooks/switch.sh）。
 on:
   push:
-    branches: ["main"]
+    branches:
+      - "main"
+      # Oracle Cloud 移行の作業ブランチ。push すると stg のイメージを作る（main にマージしたら消してよい）
+      - "feature/Oracle-internalbooks"
   workflow_dispatch:
     inputs:
       tag:
@@ -69,7 +72,9 @@ jobs:
         env:
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_name }}" != "main" ]; then
+            echo "main=stg" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             # 英数字・ドット・ハイフン・アンダースコアのみ。latest は main 専用
             if ! printf '%s' "$INPUT_TAG" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$' || [ "$INPUT_TAG" = "latest" ]; then
               echo "::error::タグ「$INPUT_TAG」は使えません"; exit 1
