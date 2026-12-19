@@ -21,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.example.internalbooks.utils.JwtUtil;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 
 @Component
 /**
@@ -63,6 +64,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 logger.warn("Unable to get JWT Token");
             } catch (ExpiredJwtException e) {
                 logger.warn("JWT Token has expired");
+            } catch (JwtException e) {
+                // 署名が合わない（鍵を変えた後の古いトークンなど）・形式が不正
+                logger.warn("Invalid JWT Token: " + e.getMessage());
             }
         } else {
             logger.warn("JWT Token not found in Authorization header or session");

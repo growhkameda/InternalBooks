@@ -1,0 +1,5 @@
+# 開発用DBのデータ領域はイメージに入れない
+data
+# admin ユーザーは compose の環境変数（MYSQL_USER / MYSQL_PASSWORD）で作る。
+# このSQLをイメージに入れると、本番にも固定パスワードの admin ができてしまうため除外する
+init-sql/0_init.sql

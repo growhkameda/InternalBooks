@@ -1,0 +1,16 @@
+# Windows で clone しても、コンテナ内で動くスクリプトは LF のままにする
+# （CRLF になると「/bin/sh^M: not found」でビルド・起動に失敗する）
+*.sh        text eol=lf
+gradlew     text eol=lf
+Dockerfile  text eol=lf
+*.cnf       text eol=lf
+*.sql       text eol=lf
+
+# Windows 用のスクリプトは CRLF
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+
+# 画像はバイナリ
+*.png       binary
+*.jpg       binary
+*.ico       binary

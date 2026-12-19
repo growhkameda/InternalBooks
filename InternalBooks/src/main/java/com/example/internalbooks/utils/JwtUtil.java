@@ -1,9 +1,10 @@
 package com.example.internalbooks.utils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.function.Function;
+
+import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -11,25 +12,38 @@ import org.springframework.stereotype.Component;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 
+/**
+ * JWT の発行と読み取り（jjwt 0.12 以降の書き方）
+ *
+ * HS256 の鍵は 32 バイト（256 ビット）以上が必要。短いと起動時に WeakKeyException になる。
+ * 本番では環境変数 JWT_SECRET に、openssl rand -hex 32 などで作った値を入れる。
+ */
 @Component
 public class JwtUtil {
 
-    @Value("${jwt.secret:default-dev-secret}")
-    private String SECRET_KEY;
+    /** トークンの有効期間（10時間） */
+    private static final long EXPIRATION_MILLIS = 1000L * 60 * 60 * 10;
+
+    private final SecretKey secretKey;
+
+    // 開発用の既定値は 32 バイト以上にしてある（本番では必ず jwt.secret を設定する）
+    public JwtUtil(@Value("${jwt.secret:internalbooks-local-development-secret-key-0123456789}") String secret) {
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
 
     // トークンからユーザー名を取得
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
-    
+
     // ユーザーIDを取得する
     public Integer extractUserId(String token) {
         Claims claims = extractAllClaims(token);
         return claims.get("userId", Integer.class);
     }
-    
+
     // isAdminを取得する
     public Boolean extractIsAdmin(String token) {
         Claims claims = extractAllClaims(token);
@@ -45,8 +59,13 @@ public class JwtUtil {
         return claimsResolver.apply(claims);
     }
 
+    // 署名を検証してから中身を取り出す（改ざん・期限切れは例外になる）
     private Claims extractAllClaims(String token) {
-        return Jwts.parser().setSigningKey(SECRET_KEY).parseClaimsJws(token).getBody();
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     private Boolean isTokenExpired(String token) {
@@ -55,19 +74,14 @@ public class JwtUtil {
 
     // ユーザー名からトークンを生成
     public String generateToken(String userName, int userId, boolean isAdmin) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", userId);  // ユーザーIDをトークンに含める
-        claims.put("isAdmin", isAdmin); // isAdminをトークンに含める
-        return createToken(claims, userName);
-    }
-
-    private String createToken(Map<String, Object> claims, String subject) {
+        long now = System.currentTimeMillis();
         return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(subject)
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 60 * 10))  // 10時間有効
-                .signWith(SignatureAlgorithm.HS256, SECRET_KEY)
+                .subject(userName)
+                .claim("userId", userId)     // ユーザーIDをトークンに含める
+                .claim("isAdmin", isAdmin)   // isAdminをトークンに含める
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + EXPIRATION_MILLIS))
+                .signWith(secretKey)         // 鍵の長さから HS256 などを自動で選ぶ
                 .compact();
     }
 

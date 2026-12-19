@@ -1,16 +1,52 @@
+# 開発用の compose
+#
+#   DBだけ起動して、アプリはIDEから動かす（今までどおり）
+#     docker compose up -d
+#
+#   アプリもコンテナで一式起動する（本番に近い形で確認したいとき）
+#     docker compose --profile app up -d --build
+#     → http://localhost:8080
+#   ※ IDEのアプリと同時には起動できない（どちらも8080番を使うため）
 services:
   db:
-    build:
-      context: ./mysql
-      dockerfile: Dockerfile  # Dockerfile を指定
+    build: ./mysql
+    image: internalbooks-db:dev
     container_name: db
-    restart: always
+    restart: unless-stopped
     ports:
       - "13306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: internalbooks
-      MYSQL_INIT_CONNECT: "SET NAMES utf8mb4;"
+      # アプリが使うユーザー（application.properties と合わせる）
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: password
     volumes:
-      - ./mysql/data:/var/lib/mysql  # データ永続化    # 本番環境ではマウントする
-      - ./mysql/init-sql:/docker-entrypoint-initdb.d  # 初回実行SQL
+      - ./mysql/data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  app:
+    profiles: ["app"]
+    build: .
+    image: internalbooks-app:dev
+    container_name: internalbooks-app-dev
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/internalbooks
+      SPRING_DATASOURCE_USERNAME: admin
+      SPRING_DATASOURCE_PASSWORD: password
+      APP_IMAGE_STORAGE_LOCAL_DIRECTORY: /app/data/images
+    volumes:
+      - app-images:/app/data/images
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  app-images:
