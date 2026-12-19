@@ -7,7 +7,7 @@ on:
     branches:
       - "main"
       # Oracle Cloud 移行の作業ブランチ。push すると stg のイメージを作る（main にマージしたら消してよい）
-      - "feature/Oracle-internalbooks"
+      - "feature/oracle-internalbooks"
   workflow_dispatch:
     inputs:
       tag:
