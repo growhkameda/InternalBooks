@@ -223,6 +223,7 @@ public class InternalBooksController {
     public String categories_detail(
             @RequestParam("category") String category,
             @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(name = "returnPage", defaultValue = "0") int returnPage,
             HttpSession session,
             Model model,
             RedirectAttributes redirectAttributes) {
@@ -238,6 +239,7 @@ public class InternalBooksController {
             model.addAttribute("bookList", tBookService.getPagedBooksByCategory(category, page, Const.BOOKS_PER_PAGE));
             model.addAttribute("category", category);
             model.addAttribute("currentPage", page);
+            model.addAttribute("returnPage", returnPage);
             model.addAttribute("totalPages", tBookService.getBooksByCategoryTotalPages(category, Const.BOOKS_PER_PAGE));
 
             // カテゴリー一覧からの遷移フラグをセッションに設定
