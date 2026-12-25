@@ -20,10 +20,10 @@
 						<!--    カテゴリー毎にボタンのデザインを変更するために三項演算子を追記-->
 						<!--注意：三項演算子を複数行で記載すると値をとってこれないため、一行で記載-->
 
-					<a th:href="@{/page/categories_detail(category=${category})}" th:text="${category}"
-						class="btn w-100 shadow py-3 fw-bold"
-						style="background-color:white; color:#3CB371; border:2px solid #3CB371;">
-					</a>
+						<a th:href="@{/page/categories_detail(category=${category}, returnPage=${currentPage})}" th:text="${category}"
+							class="btn w-100 shadow py-3 fw-bold"
+							style="background-color:white; color:#3CB371; border:2px solid #3CB371;">
+						</a>
 
 					</div>
 				</div>
